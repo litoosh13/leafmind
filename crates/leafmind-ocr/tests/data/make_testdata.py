@@ -1,4 +1,4 @@
-"""Draws bilingual-notice.png: an invented English/Persian notice for the Indra model test (tests/indra.rs).
+"""Draws bilingual-notice.png: an invented English/Persian notice for the Ketab model test (tests/ketab.rs).
 Each row: (text, right-aligned, y). Needs Pillow with libraqm (Arabic-script shaping) and a font with Persian
 letters (macOS: Arial Unicode). Run: python3 make_testdata.py"""
 from PIL import Image, ImageDraw, ImageFont

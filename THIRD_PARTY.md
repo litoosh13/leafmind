@@ -164,26 +164,21 @@ it reads exactly the same text as Homebrew's Tesseract 5.5.3, slightly faster (1
 can depend on that package and give leafmind its path (e.g. `/usr/lib/x86_64-linux-gnu/libtesseract.so.5`), or
 bundle the libraries. Tested in CI on Ubuntu (`libtesseract5`).
 
-## OCR: Indra (optional, feature `indra`; not in the repository, `scripts/fetch-qa-models.sh <dir> indra`)
+## OCR: Ketab (optional, feature `ketab`; not in the repository, `scripts/fetch-qa-models.sh <dir> ketab`)
 
-- **Code:** `crates/leafmind-ocr/src/indra/` is a Rust port of parts of indra-ocr 1.1.2
-  (https://github.com/datalab-to/indra, Apache License 2.0, by Datalab): page straightening and orientation, line
-  detection and its decoding, line crops, script routing, CTC reading, right-to-left order (`rtl.py`), line
-  splitting, list markers and XY-cut order. Changes: no language model, no layout / reading-order model, paragraphs
-  by line spacing, boxes mapped back to the image as given.
-- **Models:** https://huggingface.co/datalab-to/indra-ocr, revision `bd02167fdf2005a19962cc15188f8496a2c87d3b`.
-  **Licence: modified AI Pubs Open RAIL-M** (the repository's `LICENSE`, 14,750 bytes —
-  `50c88a018a7ee322e89f6b09401b237beb0cd331685879405b3db48993950a5f`): free for research, personal use and
-  organisations under Datalab's funding / revenue limit, not for use competing with Datalab's API; otherwise a
-  commercial licence from Datalab. Not open source; leafmind does not ship these files.
-  - `det.onnx` (389,948 bytes) — `f2bd4cba23e9c328cf7ec824634e423e191a2c6aacbbf35c62bd79dd70f62f59`
-  - `orient.onnx` (371,802 bytes) — `20eaf670f55a7cf9facfe1bdd6c7b8e40be75bbf4d48a3df43f66aa3bbd874fd`
-  - `script.onnx` (191,630 bytes) — `b6ce4e926e19c243faaf37bd46880398bf2cb4ae56a29e1177a3b017c1280e36`
-  - `rec.onnx` (5,042,161 bytes) — `475972a2710be4a3cbfeb2bc7f3624ffd563de07de42476fc7a290d4e1ece484`
-  - `rec_rtl.onnx` (4,812,710 bytes) — `468796bd684486a8388c30c8b4ed2a26e3eeb1f8ff02831c24c2e12c79a2a834`
-  - `rec_world.onnx` (5,627,990 bytes) — `c8d1e59f21b04966f179d2d2d8e22b230d22110b3f89855bbbf2624a58c40043`
-  - `rec_cjk.onnx` (10,176,018 bytes) — `4a035516a17e62cdf33a4fe2d88077654cb8841cff024685cdef4e351694ef50`
-  - `meta.json` (211,869 bytes) — `4ce4c94b46f5d644033c02e718322014ff4081270f385038c571912b56696339`
+- **Code:** `crates/leafmind-ocr/src/ketab/` is a Rust port of parts of Ketab OCR 1.3.0
+  (https://github.com/iw4p/ketab-ocr, Apache License 2.0): line reader pre-processing and CTC decoding (`ocr.py`),
+  right-to-left order (`bidi.py`), the line finder's pre- and post-processing (`book/text_lines.py`, after PaddleX
+  3.8), line crops and the English second reading (`book/english.py`). Changes: no layout model and no book rules
+  (headers, footnotes, couplets); reading order by XY-cut and paragraphs by line spacing, from leafmind's earlier
+  code.
+- **Models:** https://huggingface.co/iw4p/ketab-ocr, revision `56b6316847cb2594c9be07677fb039246844dbb7`, Apache License 2.0 (the repository's model
+  card); saved into one folder under the file names below.
+  - `models/v8.onnx` (23,339,549 bytes; Ketab's reader) — `7ed63e8285d0fb311de0803cbcb6275e6320f659362fcd9e37d34ccc599ad3c1`
+  - `book/lines.onnx` (4,826,590 bytes; PaddleOCR's PP-OCRv5 mobile detector, Apache-2.0) —
+    `6e58ad7b36ebe196f8dfabc26bb5a47e2dde247d8aba0c084149a00ef67af85e`
+  - `book/english.onnx` (7,851,242 bytes; PaddleOCR's English PP-OCRv5 mobile reader, Apache-2.0) —
+    `4fe33db7096d5f684c4432f857f395c82a6cdfae783bee493aff207ee1e888fb`
 - **Test data:** `crates/leafmind-ocr/tests/data/bilingual-notice.png`, an invented English/Persian notice drawn by
   `make_testdata.py` in the same folder (macOS's Arial Unicode font).
 

@@ -1,6 +1,6 @@
 [package]
 name = "leafmind-ocr"
-description = "Reads the text of scanned pages (English, German, Persian, Arabic) with Tesseract, on device."
+description = "Reads the text of scanned pages (English, German, Persian, Arabic) with Tesseract, and Persian optionally with Ketab, on device."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,19 +8,16 @@ repository.workspace = true
 publish.workspace = true
 
 [features]
-# Indra OCR on ONNX Runtime as an optional second engine (IndraEngine). Its model weights are not open source:
-# the app downloads them and accepts their licence (see src/indra/mod.rs).
-indra = ["dep:ort", "dep:serde_json", "dep:unicode-bidi", "dep:unicode-normalization", "dep:unicode-properties"]
+# Ketab OCR on ONNX Runtime as an optional engine for Persian pages (KetabEngine). Its models (Apache-2.0) are
+# downloaded by the app: scripts/fetch-qa-models.sh <dir> ketab.
+ketab = ["dep:ort", "dep:serde_json", "dep:unicode-bidi"]
 
 [dependencies]
 libloading.workspace = true
 ort = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
-# Already in the dependency tree (pdf-inspector, tokenizers): bidi classes, NFC and general categories for
-# right-to-left lines.
+# Already in the dependency tree (pdf-inspector, tokenizers): bidi classes for right-to-left lines.
 unicode-bidi = { version = "0.3", optional = true }
-unicode-normalization = { version = "0.1", optional = true }
-unicode-properties = { version = "0.1", default-features = false, features = ["general-category"], optional = true }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
