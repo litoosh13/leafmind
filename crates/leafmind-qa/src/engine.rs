@@ -213,7 +213,8 @@ impl QaEngine {
 
     /// Finds the sentence of `doc` that answers `question`, or withholds the answer. About 0.1–0.25 s on a CPU.
     pub fn ask(&self, doc: &Document, question: &str) -> Result<Answer, Error> {
-        if let Some(document) = doc.language
+        if self.options.refuse_other_language
+            && let Some(document) = doc.language
             && let Some(question) = self.language.refuse(document, question)
         {
             return Ok(Answer::WrongLanguage { document, question });

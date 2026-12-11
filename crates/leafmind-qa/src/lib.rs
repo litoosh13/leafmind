@@ -5,7 +5,8 @@
 //! embedding search, merged by reciprocal rank fusion ([`search::rrf`]) → the best paragraphs' sentences
 //! ([`text::sentences`]) → a reranker scores each sentence → [`search::pick`] keeps the best one (and amendments
 //! that change it). If the best score is too low, or another sentence scores almost as high, the answer is
-//! withheld instead of guessed.
+//! withheld instead of guessed. Questions in another language than the document are answered too (less often);
+//! [`QaOptions::refuse_other_language`] refuses them instead.
 //!
 //! ```no_run
 //! use leafmind_qa::{Answer, QaEngine, QaModels, QaOptions};

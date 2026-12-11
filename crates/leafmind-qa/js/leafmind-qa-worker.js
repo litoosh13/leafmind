@@ -53,7 +53,7 @@ function runner(session, output) {
   };
 }
 
-async function load({ wasmUrl, ortUrl, modelsUrl, device: want, minConfidence, minGap }) {
+async function load({ wasmUrl, ortUrl, modelsUrl, device: want, minConfidence, minGap, refuseOtherLanguage }) {
   ort = await import(ortUrl + "ort.webgpu.min.mjs");
   ort.env.wasm.wasmPaths = ortUrl;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 4) : 1;
@@ -75,7 +75,7 @@ async function load({ wasmUrl, ortUrl, modelsUrl, device: want, minConfidence, m
     get("gte-reranker/tokenizer.json").then((r) => r.text()),
   ]);
   qa = new QaWeb(embedTok, rerankTok, "gte-embed lean q4f16", runner(embed, "sentence_embedding"),
-                 runner(rerank, "logits"), minConfidence, minGap);
+                 runner(rerank, "logits"), minConfidence, minGap, refuseOtherLanguage);
   return { device };
 }
 

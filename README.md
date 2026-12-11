@@ -37,10 +37,10 @@ leafmind is not on crates.io; depend on a tag from [Releases](https://github.com
 
 ```toml
 [dependencies]
-leafmind-fields = { git = "https://github.com/litoosh13/leafmind", tag = "v0.11.1" }
-leafmind-qa = { git = "https://github.com/litoosh13/leafmind", tag = "v0.11.1" }
-leafmind-ocr = { git = "https://github.com/litoosh13/leafmind", tag = "v0.11.1" }
-leafmind-fill = { git = "https://github.com/litoosh13/leafmind", tag = "v0.11.1" }
+leafmind-fields = { git = "https://github.com/litoosh13/leafmind", tag = "v0.12.0" }
+leafmind-qa = { git = "https://github.com/litoosh13/leafmind", tag = "v0.12.0" }
+leafmind-ocr = { git = "https://github.com/litoosh13/leafmind", tag = "v0.12.0" }
+leafmind-fill = { git = "https://github.com/litoosh13/leafmind", tag = "v0.12.0" }
 ```
 
 Rust 1.98 or newer. leafmind downloads nothing and never goes online: your app ships the models and
@@ -129,7 +129,7 @@ match qa.ask(&doc, "When does the contract end?")? {
         }
     }
     Answer::NotFound { .. } => println!("not in the document"),
-    Answer::WrongLanguage { document, .. } => println!("please ask in {document:?}"),
+    Answer::WrongLanguage { document, .. } => println!("please ask in {document:?}"), // refuse_other_language
 }
 ```
 
@@ -147,6 +147,12 @@ of 80 answered, none wrong). To lower `min_gap`:
 ```rust
 let qa = QaEngine::load(&models, QaOptions { min_gap: 0.1, ..Default::default() })?;
 ```
+
+Questions may be in another language than the document (for example English questions on a Persian contract):
+the answer is still the document's own sentence. They are answered less often: on the benchmark, English
+questions got about half as many right answers on Persian and Arabic documents as questions in the document's
+language, and about as many on German ones, with no more wrong answers. To refuse them instead
+(`Answer::WrongLanguage`, "please ask in the document's language"), set `refuse_other_language: true`.
 
 To skip indexing when a document is opened again, keep its index as bytes (about 3 KB per chunk) and load it
 next time. Loading refuses bytes that are damaged, from another leafmind format (it changes whenever leafmind
@@ -171,7 +177,7 @@ const qa = await loadQa({ ortUrl: "/libs/onnxruntime-web/", modelsUrl: "/models/
 const doc = await qa.indexPdf(pdfBytes);                    // or qa.indexPages([1, 2], [text1, text2])
 const answer = await qa.ask(doc, "When does the contract end?");
 // {kind: "found", sentences: [{page, text, section}], confidence} | {kind: "not_found", bestConfidence}
-// | {kind: "wrong_language", document, question}
+// | {kind: "wrong_language", document, question}            (only with refuseOtherLanguage: true)
 const bytes = await qa.saveDocument(doc);                   // e.g. into IndexedDB; qa.loadDocument(bytes) later
 ```
 
@@ -180,7 +186,7 @@ and the CPU otherwise (several seconds per question: a fallback). The browser mo
 models: on the benchmark they show about 5 % fewer answers than the native ones. The package is about 33 MB (18 MB
 compressed). For several CPU threads, serve the page cross-origin isolated (`Cross-Origin-Opener-Policy:
 same-origin`, `Cross-Origin-Embedder-Policy: require-corp`). `loadQa` also takes `device` ("auto", "webgpu",
-"wasm"), `minConfidence` and `minGap`.
+"wasm"), `minConfidence`, `minGap` and `refuseOtherLanguage`.
 
 ### 5. Read scanned pages
 

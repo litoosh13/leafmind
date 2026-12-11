@@ -17,10 +17,10 @@
  * Starts the worker and loads the two models (WebGPU when the browser has it, else WebAssembly on the CPU,
  * several threads when the page is cross-origin isolated).
  * @param {{ortUrl: string, modelsUrl: string, device?: "auto" | "webgpu" | "wasm",
- *          minConfidence?: number, minGap?: number}} options  URLs end with "/"; minConfidence / minGap as
- *          leafmind-qa's QaOptions (0.5 / 0.15).
+ *          minConfidence?: number, minGap?: number, refuseOtherLanguage?: boolean}} options  URLs end with
+ *          "/"; minConfidence / minGap / refuseOtherLanguage as leafmind-qa's QaOptions (0.5 / 0.15 / false).
  */
-export async function loadQa({ ortUrl, modelsUrl, device = "auto", minConfidence, minGap }) {
+export async function loadQa({ ortUrl, modelsUrl, device = "auto", minConfidence, minGap, refuseOtherLanguage }) {
   if (!ortUrl || !modelsUrl) throw new Error("loadQa needs ortUrl and modelsUrl");
   const worker = new Worker(new URL("./leafmind-qa-worker.js", import.meta.url), { type: "module" });
   const pending = new Map();
@@ -42,7 +42,7 @@ export async function loadQa({ ortUrl, modelsUrl, device = "auto", minConfidence
     });
   const abs = (u) => new URL(u, location.href).href;
   const loaded = await call("load", {
-    ortUrl: abs(ortUrl), modelsUrl: abs(modelsUrl), device, minConfidence, minGap,
+    ortUrl: abs(ortUrl), modelsUrl: abs(modelsUrl), device, minConfidence, minGap, refuseOtherLanguage,
     wasmUrl: new URL("./leafmind_qa_bg.wasm", import.meta.url).href,
   });
   const doc = (d) => Object.freeze({ id: d.id, language: d.language, chunks: d.chunks });

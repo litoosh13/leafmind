@@ -41,6 +41,11 @@ pub struct QaOptions {
     /// (0.1, 0.05, 0) for more answers and more wrong ones. Not in a form for a row ("label: value") whose label
     /// the question names: form rows score close to each other, and the label says which one is asked for.
     pub min_gap: f64,
+    /// Refuse questions clearly asked in another language than the document's ([`Answer::WrongLanguage`]). Off by
+    /// default: an English question on a German, Persian or Arabic document is answered with the document's own
+    /// sentence. On a broad public benchmark English questions got about half as many right answers on Persian and
+    /// Arabic documents as questions in the document's language, and about as many on German ones.
+    pub refuse_other_language: bool,
     /// How the document is cut into search chunks.
     pub chunking: Chunking,
 }
@@ -51,6 +56,7 @@ impl Default for QaOptions {
             threads: 0,
             min_confidence: 0.5,
             min_gap: 0.15,
+            refuse_other_language: false,
             chunking: Chunking::Paragraph,
         }
     }
@@ -131,7 +137,8 @@ pub enum Answer {
     /// No sentence scored high enough, or another sentence scored almost as high: the answer is withheld rather
     /// than guessed.
     NotFound { best_confidence: f64 },
-    /// The question is clearly in another language than the document: ask again in the document's language.
+    /// The question is clearly in another language than the document: ask again in the document's language. Only
+    /// with [`QaOptions::refuse_other_language`].
     WrongLanguage {
         document: Language,
         question: Language,

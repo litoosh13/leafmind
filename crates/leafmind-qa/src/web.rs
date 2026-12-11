@@ -58,8 +58,9 @@ impl WebDocument {
 impl QaWeb {
     /// `embedTokenizer` and `rerankTokenizer`: the models' `tokenizer.json` contents. `embedderId`: names the
     /// embedder model (e.g. its file name and version), so documents saved with another one are refused.
-    /// `minConfidence` / `minGap`: as `QaOptions` natively (default 0.5 / 0.15).
+    /// `minConfidence` / `minGap` / `refuseOtherLanguage`: as `QaOptions` natively (default 0.5 / 0.15 / false).
     #[wasm_bindgen(constructor)]
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         embed_tokenizer: &str,
         rerank_tokenizer: &str,
@@ -68,6 +69,7 @@ impl QaWeb {
         rerank: Function,
         min_confidence: Option<f64>,
         min_gap: Option<f64>,
+        refuse_other_language: Option<bool>,
     ) -> Result<QaWeb, JsError> {
         let defaults = QaOptions::default();
         Ok(QaWeb(Rc::new(Inner {
@@ -79,6 +81,8 @@ impl QaWeb {
             options: QaOptions {
                 min_confidence: min_confidence.unwrap_or(defaults.min_confidence),
                 min_gap: min_gap.unwrap_or(defaults.min_gap),
+                refuse_other_language: refuse_other_language
+                    .unwrap_or(defaults.refuse_other_language),
                 ..defaults
             },
             embedder: saved::fingerprint_bytes(&[
@@ -149,7 +153,8 @@ impl Inner {
 
     /// As `QaEngine::ask`.
     async fn ask(&self, doc: &Document, question: &str) -> Result<Answer, JsValue> {
-        if let Some(document) = doc.language
+        if self.options.refuse_other_language
+            && let Some(document) = doc.language
             && let Some(question) = self.language.refuse(document, question)
         {
             return Ok(Answer::WrongLanguage { document, question });

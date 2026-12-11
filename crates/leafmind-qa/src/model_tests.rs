@@ -11,18 +11,30 @@
 use crate::{Answer, Document, Language, QaEngine, QaModels, QaOptions};
 use std::sync::OnceLock;
 
+fn load(options: QaOptions) -> QaEngine {
+    let dir =
+        std::path::PathBuf::from(std::env::var("LEAFMIND_QA_MODELS").expect("LEAFMIND_QA_MODELS"));
+    let models = QaModels {
+        onnxruntime: std::env::var("LEAFMIND_ORT").expect("LEAFMIND_ORT").into(),
+        embedder: dir.join("gte-embed"),
+        reranker: dir.join("gte-reranker"),
+    };
+    QaEngine::load(&models, options).unwrap()
+}
+
 fn engine() -> &'static QaEngine {
     static ENGINE: OnceLock<QaEngine> = OnceLock::new();
+    ENGINE.get_or_init(|| load(QaOptions::default()))
+}
+
+/// With `refuse_other_language`, for the refusal checks.
+fn refusing_engine() -> &'static QaEngine {
+    static ENGINE: OnceLock<QaEngine> = OnceLock::new();
     ENGINE.get_or_init(|| {
-        let dir = std::path::PathBuf::from(
-            std::env::var("LEAFMIND_QA_MODELS").expect("LEAFMIND_QA_MODELS"),
-        );
-        let models = QaModels {
-            onnxruntime: std::env::var("LEAFMIND_ORT").expect("LEAFMIND_ORT").into(),
-            embedder: dir.join("gte-embed"),
-            reranker: dir.join("gte-reranker"),
-        };
-        QaEngine::load(&models, QaOptions::default()).unwrap()
+        load(QaOptions {
+            refuse_other_language: true,
+            ..Default::default()
+        })
     })
 }
 
@@ -52,16 +64,28 @@ fn not_found(doc: &Document, question: &str) {
     }
 }
 
-fn wrong_language(doc: &Document, question: &str, document: Language, asked: Language) {
-    for (mode, answer) in answers(doc, question) {
-        assert_eq!(
-            answer,
-            Answer::WrongLanguage {
-                document,
-                question: asked
-            },
-            "{mode} {question:?}"
-        );
+/// Refused with `refuse_other_language`; by default not refused.
+fn other_language(
+    doc: &Document,
+    question: &str,
+    document: Language,
+    asked: Language,
+    expected: &str,
+) {
+    assert_eq!(
+        refusing_engine().ask(doc, question).unwrap(),
+        Answer::WrongLanguage {
+            document,
+            question: asked
+        },
+        "{question:?}"
+    );
+    // Answered by default: the right sentence, or withheld (other-language questions score lower), never refused
+    // and never a wrong sentence.
+    match engine().ask(doc, question).unwrap() {
+        Answer::NotFound { .. } => {}
+        Answer::Found { sentences, .. } if sentences.iter().any(|s| s.text.contains(expected)) => {}
+        other => panic!("{question:?}: expected {expected:?} or not found, got {other:?}"),
     }
 }
 
@@ -93,11 +117,12 @@ fn english_pdf() {
     found(&doc, "When is the water tap closed?", "31 October");
     found(&doc, "How long is the notice period?", "three months");
     not_found(&doc, "What colour is the club house?");
-    wrong_language(
+    other_language(
         &doc,
         "Wie hoch ist die jährliche Pacht für den Garten?",
         Language::English,
         Language::German,
+        "135 Euro",
     );
 }
 
@@ -126,11 +151,12 @@ fn german_pdf() {
     found(&doc, "Wann wird der Wasserhahn geschlossen?", "31. Oktober");
     found(&doc, "Wie lang ist die Kündigungsfrist?", "drei Monate");
     not_found(&doc, "Welche Farbe hat das Vereinshaus?");
-    wrong_language(
+    other_language(
         &doc,
         "How long is the notice period for the plot?",
         Language::German,
         Language::English,
+        "drei Monate",
     );
 }
 
@@ -154,11 +180,12 @@ fn persian_text() {
     found(&doc, "شیر آب چه زمانی بسته می‌شود؟", "۳۱ اکتبر");
     found(&doc, "مهلت فسخ قرارداد چقدر است؟", "سه ماه");
     not_found(&doc, "رنگ ساختمان انجمن چیست؟");
-    wrong_language(
+    other_language(
         &doc,
         "How much is the yearly plot rent?",
         Language::Persian,
         Language::English,
+        "۱۲۰ یورو",
     );
 }
 
@@ -182,11 +209,12 @@ fn arabic_text() {
     found(&doc, "متى يغلق صنبور الماء؟", "٣١ أكتوبر");
     found(&doc, "ما هي مدة الإشعار لإنهاء العقد؟", "ثلاثة أشهر");
     not_found(&doc, "ما لون مبنى الجمعية؟");
-    wrong_language(
+    other_language(
         &doc,
         "Wie lang ist die Kündigungsfrist für den Garten?",
         Language::Arabic,
         Language::German,
+        "ثلاثة أشهر",
     );
 }
 
